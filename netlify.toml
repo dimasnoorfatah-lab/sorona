@@ -1,0 +1,9 @@
+[build]
+  command = "pnpm run build:static"
+  publish = "dist/public"
+
+# Single-page app: let the client-side router handle unknown paths.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

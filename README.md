@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Sonora — Musik & Kreator
 
 React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
@@ -13,6 +12,3 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 `server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
 
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
-=======
-# sorona
->>>>>>> cd1205945fe24c52f7909d9e4d1e6fc48fff7be0
