@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `musicRole` enum('listener','developer');
