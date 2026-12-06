@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Sonora — Musik & Kreator
 
 <<<<<<< HEAD
@@ -64,3 +65,6 @@ Start with the Webdev skill's default-template guide. Platform login, storage, p
 
 Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
 >>>>>>> 86fe5fd84367cd3aeadaa5c913320715eb3952dc
+=======
+# sorona
+>>>>>>> a267f0666724287234f1616b43d12cf4cd60025d
