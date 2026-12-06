@@ -2,8 +2,6 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
-import { registerGoogleOAuthRoutes } from "./googleOAuth";
 import { registerEmailAuthRoutes } from "../emailAuth";
 import { registerMusicRoutes } from "../musicRoutes";
 import { publicPlatformScript } from "./publicConfig";
@@ -21,8 +19,6 @@ async function startServer() {
   app.get("/api/platform/config.js", (_req, res) => {
     res.set("Cache-Control", "no-store").type("application/javascript").send(publicPlatformScript());
   });
-  registerOAuthRoutes(app);
-  registerGoogleOAuthRoutes(app);
   registerEmailAuthRoutes(app);
   registerMusicRoutes(app);
   // tRPC API

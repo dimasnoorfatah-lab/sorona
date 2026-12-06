@@ -339,18 +339,6 @@ export default function Home() {
   });
   const [selectedRole, setSelectedRoleState] = useState<MusicRole>("listener");
   const [loginError, setLoginError] = useState("");
-  useEffect(() => {
-    const error = new URLSearchParams(window.location.search).get("authError");
-    if (!error) return;
-    const messages: Record<string, string> = {
-      google_cancelled: "Login Google dibatalkan. Kamu bisa mencoba lagi kapan saja.",
-      google_unavailable: "Login Google sedang tidak tersedia. Gunakan Manus atau coba lagi nanti.",
-      google_unverified: "Gunakan akun Google dengan alamat email terverifikasi.",
-      google_failed: "Login Google belum berhasil. Coba lagi atau masuk dengan Manus.",
-    };
-    setLoginError(messages[error] ?? "Login Google belum berhasil. Coba lagi.");
-    window.history.replaceState({}, "", window.location.pathname);
-  }, []);
   const saveRole = (role: MusicRole) => { setSelectedRoleState(role); chooseRole.mutate({ role }); };
 
   if (auth.loading || (auth.user && roleQuery.isLoading)) return <main className="loading-screen"><Brand /><span className="loading-orbit"><Waves size={21} /></span><p>Menyiapkan ruang musikmu…</p></main>;
