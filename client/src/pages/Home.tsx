@@ -10,6 +10,8 @@ import {
   Check,
   CircleHelp,
   Disc3,
+  Eye,
+  EyeOff,
   Headphones,
   Heart,
   Library,
@@ -87,7 +89,7 @@ function RoleCard({ role, selected, onClick }: { role: MusicRole; selected: bool
 }
 
 function LoginExperience({ onAuthenticated, loginError, setLoginError }: {
-  onAuthenticated: () => Promise<void>;
+  onAuthenticated: () => Promise<boolean>;
   loginError: string;
   setLoginError: (error: string) => void;
 }) {
@@ -95,6 +97,8 @@ function LoginExperience({ onAuthenticated, loginError, setLoginError }: {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -103,11 +107,14 @@ function LoginExperience({ onAuthenticated, loginError, setLoginError }: {
     try {
       const response = await fetch(mode === "login" ? "/api/auth/login" : "/api/auth/register", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(mode === "login" ? { email, password } : { email, password, username }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) throw new Error(result.error || "Tidak dapat masuk. Silakan coba lagi.");
-      await onAuthenticated();
+      const result = await response.json().catch(() => null) as { error?: string } | null;
+      if (!response.ok) {
+        throw new Error(result?.error || `Server belum merespons dengan benar (HTTP ${response.status}). Pastikan \`pnpm dev\` berjalan dan tidak ada server lama di port yang sama.`);
+      }
+      const hasSession = await onAuthenticated();
+      if (!hasSession) throw new Error("Login berhasil, tetapi sesi tidak tersimpan di browser. Izinkan cookie untuk localhost lalu coba lagi.");
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : "Tidak dapat menghubungi layanan. Periksa koneksi lalu coba lagi.");
     } finally { setBusy(false); }
@@ -133,8 +140,9 @@ function LoginExperience({ onAuthenticated, loginError, setLoginError }: {
           <h2 id="login-title">{mode === "login" ? <>Masuk ke<br />ruang musikmu.</> : <>Buat ruang<br />musikmu.</>}</h2>
           <p className="login-intro">{mode === "login" ? "Masuk dengan email dan password." : "Buat akun menggunakan email dan password."}</p>
           <form className="email-auth-form" onSubmit={submit}>
+            {mode === "register" && <label htmlFor="auth-username">Username<input id="auth-username" type="text" autoComplete="username" required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.]{3,30}" title="3–30 karakter: huruf, angka, titik, atau garis bawah" value={username} onChange={event => setUsername(event.target.value)} placeholder="contoh: musik_pagi" /></label>}
             <label htmlFor="auth-email">Email<input id="auth-email" type="email" autoComplete="email" required maxLength={320} value={email} onChange={event => setEmail(event.target.value)} placeholder="nama@email.com" /></label>
-            <label htmlFor="auth-password">Password<input id="auth-password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} placeholder="Minimal 8 karakter" /></label>
+            <label htmlFor="auth-password">Password<span className="password-field"><input id="auth-password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={8} maxLength={128} value={password} onChange={event => setPassword(event.target.value)} placeholder="Minimal 8 karakter" /><button type="button" className="password-toggle" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Sembunyikan password" : "Lihat password"} aria-pressed={showPassword} title={showPassword ? "Sembunyikan password" : "Lihat password"}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></span></label>
             {loginError && <p className="inline-error" role="alert">{loginError}</p>}
             <button className="email-submit" type="submit" disabled={busy}>{busy ? "Memproses…" : mode === "login" ? "Masuk" : "Buat akun"} <ArrowRight size={16} /></button>
           </form>
@@ -342,7 +350,7 @@ export default function Home() {
   const saveRole = (role: MusicRole) => { setSelectedRoleState(role); chooseRole.mutate({ role }); };
 
   if (auth.loading || (auth.user && roleQuery.isLoading)) return <main className="loading-screen"><Brand /><span className="loading-orbit"><Waves size={21} /></span><p>Menyiapkan ruang musikmu…</p></main>;
-  if (!auth.user) return <LoginExperience onAuthenticated={async () => { await auth.refresh(); }} loginError={loginError} setLoginError={setLoginError} />;
+  if (!auth.user) return <LoginExperience onAuthenticated={async () => { const result = await auth.refresh(); return Boolean(result.data); }} loginError={loginError} setLoginError={setLoginError} />;
   if (chooseRole.error) return <main className="loading-screen"><Brand /><h2>Peran belum tersimpan</h2><p>Periksa koneksi lalu coba lagi.</p><button className="primary-cta" onClick={() => saveRole(selectedRole)}>Coba lagi <ArrowRight size={16} /></button><button className="quiet-button" onClick={auth.logout}>Keluar</button></main>;
   const role = (roleQuery.data as MusicRole | null | undefined) ?? null;
   const onRoleChange = () => saveRole(role === "developer" ? "listener" : "developer");

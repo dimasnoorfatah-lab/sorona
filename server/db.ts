@@ -224,6 +224,14 @@ export async function getUserByEmail(email: string) {
   return rows[0];
 }
 
+export async function getUserByUsername(username: string) {
+  if (localStoreEnabled()) return readLocalData().users.find(user => user.name?.toLowerCase() === username.toLowerCase());
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const rows = await db.select().from(users).where(eq(users.name, username)).limit(1);
+  return rows[0];
+}
+
 export async function createEmailUser(input: { openId: string; email: string; name: string; passwordHash: string }) {
   if (localStoreEnabled()) { const data = readLocalData(); if (data.users.some(user => user.email?.toLowerCase() === input.email.toLowerCase())) throw new Error("Email already registered"); const now = new Date(); const user: User = { id: data.nextUserId++, ...input, loginMethod: "email", role: "user", musicRole: null, createdAt: now, updatedAt: now, lastSignedIn: now }; data.users.push(user); writeLocalData(data); return user; }
   const db = await getDb();

@@ -8,6 +8,7 @@ import * as db from "./db";
 
 const scrypt = promisify(scryptCallback);
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const usernamePattern = /^[A-Za-z0-9_.]{3,30}$/;
 const attempts = new Map<string, { count: number; expires: number }>();
 const normalizeEmail = (value: unknown) => typeof value === "string" ? value.trim().toLowerCase() : "";
 async function hashPassword(password: string, salt = randomBytes(16).toString("hex")) {
@@ -35,7 +36,7 @@ export function registerEmailAuthRoutes(app: Express) {
     if (rateLimited(ip)) return res.status(429).json({ error: "Terlalu banyak percobaan. Coba lagi dalam 15 menit." });
     const email = normalizeEmail(req.body?.email);
     const password = req.body?.password;
-    const name = typeof req.body?.name === "string" ? req.body.name.trim().slice(0, 120) : "";
+    const username = typeof req.body?.username === "string" ? req.body.username.trim() : "";
     if (!emailPattern.test(email) || email.length > 320 || typeof password !== "string" || password.length < 8 || password.length > 128) {
       return res.status(400).json({ error: "Masukkan email valid dan password 8–128 karakter." });
     }
@@ -50,8 +51,10 @@ export function registerEmailAuthRoutes(app: Express) {
       let user = await db.getUserByEmail(email);
       if (mode === "register") {
         if (user) return res.status(409).json({ error: "Email sudah terdaftar. Silakan masuk." });
+        if (!usernamePattern.test(username)) return res.status(400).json({ error: "Username 3–30 karakter: huruf, angka, titik, atau garis bawah." });
+        if (await db.getUserByUsername(username)) return res.status(409).json({ error: "Username sudah dipakai. Pilih username lain." });
         const openId = `email_${createHash("sha256").update(email).digest("hex").slice(0, 58)}`;
-        user = await db.createEmailUser({ openId, email, name: name || email.split("@")[0], passwordHash: await hashPassword(password) });
+        user = await db.createEmailUser({ openId, email, name: username, passwordHash: await hashPassword(password) });
       } else {
         if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
           return res.status(401).json({ error: "Email atau password tidak cocok." });
